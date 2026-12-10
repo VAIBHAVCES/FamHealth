@@ -1,0 +1,13 @@
+# Pings the app once a day so the free Supabase database is not paused for inactivity.
+# Set the repository variable APP_URL (Settings > Secrets and variables > Actions > Variables).
+name: Keep alive
+on:
+  schedule:
+    - cron: "30 3 * * *" # 09:00 IST
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.APP_URL != '' }}
+    steps:
+      - run: curl -fsS "${{ vars.APP_URL }}/api/health"

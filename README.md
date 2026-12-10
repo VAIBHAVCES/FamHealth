@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FamHealth
 
-## Getting Started
+A private website where one family keeps its health records in one place: each member's
+calendar (sugar readings, doctor visits with the medicines prescribed, bills, notes), the
+original scanned files, and a summary page. Works in any phone or desktop browser.
 
-First, run the development server:
+Phase 1 (this code): Google sign-in, family and invites, members, sugar logging with trend
+chart, calendar month and day views, doctor visits with a medicines section, bills, file
+upload and a searchable file library. AI reading of scanned prescriptions comes in Phase 2.
+
+## How it is built
+
+| Part | Choice |
+| --- | --- |
+| Website and backend | Next.js 16 (React, TypeScript). Pages in `src/app` and `src/components`; the backend API in `src/app/api`, with all logic in `src/server` |
+| Database | Postgres (Supabase free plan) via Drizzle ORM |
+| Files | Any S3-compatible store (Supabase Storage now, Cloudflare R2 later) |
+| Sign-in | Google, handled by our own backend (`arctic`), sessions stored hashed in Postgres |
+| Hosting | Vercel Hobby (free) |
+
+The browser only talks to `/api/*`. Only the backend holds database, storage and Google keys.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data model and how new features are
+added without database migrations.
+
+## Run it on your computer
+
+Needs Node.js 22 or newer. No Docker, Postgres or cloud accounts needed for local use.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # then edit as below
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Put this in `.env.local` for local use:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres
+DB_POOL_MAX=1
+STORAGE_DRIVER=local
+DEV_LOGIN=1
+OWNER_EMAILS=you@example.com
+APP_URL=http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev:db                  # terminal 1: embedded Postgres on port 5433 (data in .local-db/)
+DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres npm run db:migrate
+npm run dev                     # terminal 2
+```
 
-## Learn More
+Open http://localhost:3000/api/auth/dev?email=you@example.com to sign in without Google
+(works only when `DEV_LOGIN=1` and not in production). Files are kept in `.local-storage/`.
 
-To learn more about Next.js, take a look at the following resources:
+Checks: `npm test` (backend tests on an in-memory Postgres), `npm run typecheck`, `npm run lint`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Put it online for free
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All of these have free plans that are enough for one family.
 
-## Deploy on Vercel
+### 1. Supabase (database and file storage)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Create a project at supabase.com. Pick region **Mumbai (ap-south-1)**. Save the database password.
+2. **Connect** > copy the **Transaction pooler** URI (port 6543) as `DATABASE_URL`, and the
+   **Session pooler** or direct URI (port 5432) as `DIRECT_DATABASE_URL`.
+3. **Storage** > create a bucket `famhealth-originals`, **private** (public off).
+4. **Storage** > **S3 Connection**: copy the endpoint into `S3_ENDPOINT`, the region into
+   `S3_REGION`, and create an access key for `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Free plan: 500 MB database, 1 GB files. The project pauses after a week without use; the
+`Keep alive` GitHub workflow prevents that once `APP_URL` is set as a repository variable.
+
+### 2. Google sign-in
+
+1. In Google Cloud Console create a project, then **APIs & Services** > **OAuth consent screen**:
+   External, app name FamHealth, add your family's emails as test users (or publish it).
+2. **Credentials** > **Create credentials** > **OAuth client ID** > Web application.
+   - Authorised JavaScript origin: `https://<your-app>.vercel.app`
+   - Authorised redirect URI: `https://<your-app>.vercel.app/api/auth/google/callback`
+3. Copy the client ID and secret into `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+
+### 3. Vercel (hosting)
+
+1. At vercel.com, **Add New** > **Project** > import this GitHub repository.
+2. Add every variable from `.env.example` (not the local-only ones). Set `APP_URL` to the
+   Vercel URL and `OWNER_EMAILS` to your Google email.
+3. Deploy. The build runs `npm run db:migrate` first, which creates tables and the built-in
+   record types.
+4. Sign in with Google, create the family, add members, then invite your family's Google
+   emails from **Settings**.
+
+## Privacy and safety
+
+- Only invited Google accounts see anything; every query is scoped to the caller's family.
+- Original files are stored once under their SHA-256 hash and never overwritten. The backend
+  re-hashes each upload before accepting it. Downloads use links that expire in 5 minutes.
+- Every create, change, view and download is written to an audit log.
+- Sessions are random tokens in an HttpOnly cookie; only their hash is stored.
