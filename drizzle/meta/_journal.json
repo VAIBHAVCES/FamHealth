@@ -8,6 +8,13 @@
       "when": 1796928875545,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797016211249,
+      "tag": "0001_email_auth_avatars",
+      "breakpoints": true
     }
   ]
 }

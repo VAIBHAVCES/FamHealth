@@ -38,9 +38,32 @@ export const appUser = pgTable("app_user", {
   googleSub: text("google_sub").unique(),
   email: text("email").notNull().unique(),
   name: text("name"),
+  /** Google profile photo URL, refreshed on each Google sign-in. */
   avatarUrl: text("avatar_url"),
+  /** Storage key of a photo the user uploaded; shown in preference to avatarUrl. */
+  avatarKey: text("avatar_key"),
+  /** scrypt hash for email/password sign-in; null for Google-only accounts. */
+  passwordHash: text("password_hash"),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+export const authTokenKindEnum = pgEnum("auth_token_kind", ["verify_email", "reset_password"]);
+
+/** Single-use email links (verification and password reset). Only a SHA-256 of the token is stored. */
+export const authToken = pgTable(
+  "auth_token",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUser.id, { onDelete: "cascade" }),
+    kind: authTokenKindEnum("kind").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("auth_token_user_idx").on(t.userId, t.kind)],
+);
 
 export const session = pgTable(
   "session",

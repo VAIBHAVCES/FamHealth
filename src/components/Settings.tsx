@@ -6,6 +6,7 @@ import { api, errorText, fetcher } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import type { Member } from "@/lib/types";
 import { useFamily } from "./AppShell";
+import { ProfileCard } from "./ProfileCard";
 
 type Access = {
   users: { userId: string; email: string; name: string | null; role: string }[];
@@ -33,6 +34,8 @@ export function Settings() {
     <div className="space-y-6">
       <h1 className="text-xl font-semibold">Settings</h1>
       {err && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
+
+      <ProfileCard me={me} />
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Family members</h2>
@@ -101,7 +104,7 @@ export function Settings() {
               });
             }}
           >
-            <input className="input" type="email" placeholder="Their Google email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="input" type="email" placeholder="Their email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="member">Can edit</option>
               <option value="viewer">View only</option>

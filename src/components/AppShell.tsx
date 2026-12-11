@@ -6,6 +6,7 @@ import { createContext, useContext, useMemo, useState } from "react";
 import useSWR from "swr";
 import { ApiError, api, fetcher } from "@/lib/api";
 import type { Me, Member } from "@/lib/types";
+import { Avatar } from "./Avatar";
 import { SignIn } from "./SignIn";
 import { CreateFamily } from "./CreateFamily";
 
@@ -112,7 +113,10 @@ function Header() {
             </Link>
           ))}
         </nav>
-        <button onClick={signOut} className="ml-auto text-sm text-gray-500 hover:text-gray-800 sm:ml-2" title={me.user.email}>
+        <Link href="/settings" className="ml-auto sm:ml-2" title={me.user.email}>
+          <Avatar user={me.user} size={30} />
+        </Link>
+        <button onClick={signOut} className="text-sm text-gray-500 hover:text-gray-800" title={me.user.email}>
           Sign out
         </button>
       </div>
