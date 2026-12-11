@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 
-const COLORS = ["bg-blue-600", "bg-emerald-600", "bg-amber-600", "bg-rose-600", "bg-violet-600", "bg-cyan-700", "bg-fuchsia-600", "bg-lime-700"];
+// Muted tints that read in light and dark; initials use the tint's own deep shade.
+const COLORS = [
+  "bg-[#d8ece4] text-[#11554a] dark:bg-[#1f3d35] dark:text-[#9fe0c9]",
+  "bg-[#e3e4f6] text-[#3a3f8f] dark:bg-[#2a2d4d] dark:text-[#b9bdf2]",
+  "bg-[#f6e3d6] text-[#8a3f12] dark:bg-[#43291b] dark:text-[#f2bf98]",
+  "bg-[#f4dde4] text-[#8f2648] dark:bg-[#47222f] dark:text-[#f2a9c0]",
+  "bg-[#dfeaf3] text-[#1f5578] dark:bg-[#1d3444] dark:text-[#a3cbe8]",
+  "bg-[#ece6d2] text-[#6b5512] dark:bg-[#3b3420] dark:text-[#e0cd8f]",
+];
 
 function initials(name: string | null, email: string) {
   const src = (name?.trim() || email.split("@")[0]).replace(/[^\p{L}\p{N} ]+/gu, " ").trim();
@@ -28,14 +36,14 @@ export function Avatar({ user, size = 32 }: { user: { email: string; name: strin
         src={user.avatarUrl}
         alt=""
         style={style}
-        className="shrink-0 rounded-full bg-gray-100 object-cover"
+        className="shrink-0 rounded-full bg-subtle object-cover"
         referrerPolicy="no-referrer"
         onError={() => setFailedUrl(user.avatarUrl)}
       />
     );
   }
   return (
-    <span style={style} className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white ${colorFor(user.email)}`} aria-hidden="true">
+    <span style={style} className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${colorFor(user.email)}`} aria-hidden="true">
       {initials(user.name, user.email)}
     </span>
   );

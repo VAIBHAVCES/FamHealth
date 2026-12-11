@@ -7,7 +7,9 @@ import useSWR from "swr";
 import { api, errorText, fetcher } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import type { Dashboard as DashboardData } from "@/lib/types";
+import { ChevronRight } from "lucide-react";
 import { useMe, useOptionalFamily } from "./AppShell";
+import { Avatar } from "./Avatar";
 import { CreateFamily } from "./CreateFamily";
 import { MemberSummaryCard } from "./MemberSummaryCard";
 
@@ -22,43 +24,67 @@ export function Dashboard() {
     void mutate();
   };
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Hi{me.user.name ? `, ${me.user.name.split(" ")[0]}` : ""}</h1>
+  const first = me.user.name ? me.user.name.split(" ")[0] : null;
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">My health</h2>
+  return (
+    <div className="space-y-10">
+      <header>
+        <p className="eyebrow">{today}</p>
+        <h1 className="mt-1 text-3xl sm:text-4xl">{first ? `Hello, ${first}` : "Hello"}</h1>
+      </header>
+
+      <section className="space-y-4" aria-labelledby="my-health">
+        <h2 id="my-health" className="text-xl">
+          My health
+        </h2>
         {!data ? (
-          <p className="text-sm text-gray-500">Loading…</p>
+          <div className="card h-48 animate-pulse" aria-busy="true" aria-label="Loading" />
         ) : data.self ? (
           <>
             <MemberSummaryCard member={data.self} />
-            {data.families.length > 1 && <p className="text-xs text-gray-500">Everyone in your {data.families.length} families can see these records.</p>}
+            {data.families.length > 1 && <p className="text-sm text-muted">Everyone in your {data.families.length} families can see these records.</p>}
           </>
         ) : data.families.length ? (
           <StartTracking families={data.families} defaultName={me.user.name ?? ""} onDone={reload} />
         ) : (
-          <p className="card text-sm text-gray-600">Create a family below to start tracking your own health.</p>
+          <p className="card text-muted">Create a family below to start tracking your own health.</p>
         )}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">Your families</h2>
+      <section className="space-y-4" aria-labelledby="your-families">
+        <h2 id="your-families" className="text-xl">
+          Your families
+        </h2>
         {!data ? (
-          <p className="text-sm text-gray-500">Loading…</p>
+          <div className="card h-28 animate-pulse" aria-busy="true" aria-label="Loading" />
         ) : data.families.length === 0 ? (
-          <p className="card text-sm text-gray-600">You are not part of any family yet. Create one below, or ask a family owner to invite {me.user.email}.</p>
+          <p className="card text-muted">You are not part of any family yet. Create one below, or ask a family owner to invite {me.user.email}.</p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {data.families.map((f) => (
-              <Link key={f.id} href={`/families/${f.id}`} onClick={() => family?.setFamilyId(f.id)} className="card block hover:border-blue-300">
-                <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <h3 className="text-lg font-semibold">{f.name}</h3>
-                  <span className="text-xs text-gray-500">{f.role === "member" ? "Can edit" : humanize(f.role)}</span>
+              <Link key={f.id} href={`/families/${f.id}`} onClick={() => family?.setFamilyId(f.id)} className="card-link group">
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-lg">{f.name}</h3>
+                    <p className="text-sm text-muted">{f.role === "member" ? "You can edit" : f.role === "viewer" ? "View only" : humanize(f.role)}</p>
+                  </div>
+                  <ChevronRight size={20} className="mt-1 text-muted transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
                 </div>
-                <p className="text-sm text-gray-600">
-                  {f.members.length === 0 ? "No members yet" : f.members.map((m) => (m.userId === me.user.id ? `${m.name} (you)` : m.name)).join(", ")}
-                </p>
+                {f.members.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted">No members yet</p>
+                ) : (
+                  <div className="mt-4 flex items-center gap-3">
+                    <div className="flex -space-x-1.5">
+                      {f.members.slice(0, 5).map((m) => (
+                        <span key={m.id} className="rounded-full ring-2 ring-surface">
+                          <Avatar user={{ email: m.id, name: m.name, avatarUrl: null }} size={32} />
+                        </span>
+                      ))}
+                    </div>
+                    <p className="min-w-0 truncate text-sm text-ink-2">{f.members.map((m) => (m.userId === me.user.id ? `${m.name} (you)` : m.name)).join(", ")}</p>
+                  </div>
+                )}
               </Link>
             ))}
           </div>
@@ -95,21 +121,27 @@ function StartTracking({ families, defaultName, onDone }: { families: DashboardD
         }
       }}
     >
-      <p className="text-sm text-gray-600">Track your own health. Your records will be visible to every family you are part of.</p>
-      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" required />
+      <p className="text-ink-2">Track your own health. Your records will be visible to every family you are part of.</p>
+      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <div>
+          <label className="label" htmlFor="st-name">Your name</label>
+          <input id="st-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
         {families.length > 1 && (
-          <select className="input" value={familyId} onChange={(e) => setFamilyId(e.target.value)} aria-label="Main family">
+          <div>
+          <label className="label" htmlFor="st-family">Main family</label>
+          <select id="st-family" className="input" value={familyId} onChange={(e) => setFamilyId(e.target.value)}>
             {families.map((f) => (
               <option key={f.id} value={f.id}>
-                Main family: {f.name}
+                {f.name}
               </option>
             ))}
           </select>
+          </div>
         )}
         <button className="btn-primary whitespace-nowrap">Start tracking</button>
       </div>
-      {err && <p className="text-sm text-red-700">{err}</p>}
+      {err && <p className="notice-error">{err}</p>}
     </form>
   );
 }

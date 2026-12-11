@@ -6,7 +6,11 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { ApiError, api, fetcher } from "@/lib/api";
 import type { Me, Member } from "@/lib/types";
+import { ChevronDown, FolderOpen, House, LogOut, SlidersHorizontal, Users } from "lucide-react";
 import { Avatar } from "./Avatar";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./theme";
+import { Tip } from "./Tip";
 import { SignIn } from "./SignIn";
 
 type FamilyCtx = {
@@ -92,18 +96,18 @@ export function AppShell({ children, familyId: pinned, needsFamily = true }: { c
     <MeCtx.Provider value={meValue}>
       <Ctx.Provider value={value}>
         <Header />
-        <main className="mx-auto w-full max-w-5xl px-3 pb-24 pt-4 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pb-16 sm:pt-8">
           {pinned && familyId !== pinned ? (
             <div className="card text-sm">
               Family not found.{" "}
-              <Link href="/" className="text-blue-700">
+              <Link href="/" className="link">
                 Back to your dashboard
               </Link>
             </div>
           ) : needsFamily && !value ? (
-            <div className="card text-sm text-gray-600">
+            <div className="card text-sm text-muted">
               You are not part of a family yet.{" "}
-              <Link href="/" className="text-blue-700">
+              <Link href="/" className="link">
                 Create one from your dashboard
               </Link>
               .
@@ -119,21 +123,30 @@ export function AppShell({ children, familyId: pinned, needsFamily = true }: { c
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen items-center justify-center p-6 text-gray-600">{children}</div>;
+  return <div className="flex min-h-screen items-center justify-center p-6 text-muted">{children}</div>;
 }
 
 function useNav() {
   const family = useOptionalFamily();
   return [
-    { href: "/", label: "Home" },
+    { href: "/", label: "Home", Icon: House },
     ...(family
       ? [
-          { href: `/families/${family.familyId}`, label: "Family" },
-          { href: "/documents", label: "Files" },
-          { href: "/settings", label: "Settings" },
+          { href: `/families/${family.familyId}`, label: "Family", Icon: Users },
+          { href: "/documents", label: "Files", Icon: FolderOpen },
+          { href: "/settings", label: "Settings", Icon: SlidersHorizontal },
         ]
       : []),
   ];
+}
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+}
+
+export async function signOut() {
+  await api("/api/auth/logout", { method: "POST", body: {} });
+  window.location.href = "/";
 }
 
 function Header() {
@@ -142,49 +155,69 @@ function Header() {
   const nav = useNav();
   const pathname = usePathname();
   const router = useRouter();
-  const signOut = async () => {
-    await api("/api/auth/logout", { method: "POST", body: {} });
-    window.location.href = "/";
-  };
   return (
-    <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center gap-3 px-3 py-2 sm:px-6">
-        <Link href="/" className="text-lg font-semibold text-blue-700">
-          FamHealth
+    <header className="sticky top-0 z-20 border-b border-line bg-canvas" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+        <Link href="/" className="flex min-h-11 items-center gap-2.5 rounded-xl pr-1" aria-label="FamHealth home">
+          <Logo />
+          <span className="font-display text-lg font-semibold tracking-tight text-ink max-sm:hidden">FamHealth</span>
         </Link>
+        {family && (
+          <span className="mx-1 h-6 w-px bg-line-strong max-sm:hidden" aria-hidden />
+        )}
         {family &&
           (me.families.length > 1 ? (
-            <select
-              className="rounded border border-gray-200 px-2 py-1 text-sm"
-              value={family.familyId}
-              onChange={(e) => {
-                family.setFamilyId(e.target.value);
-                if (pathname.startsWith("/families/") || pathname.startsWith("/members/")) router.push(`/families/${e.target.value}`);
-              }}
-              aria-label="Family"
-            >
-              {me.families.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
+            <label className="relative flex min-w-0 items-center">
+              <span className="sr-only">Family</span>
+              <select
+                className="min-h-11 min-w-0 max-w-44 appearance-none truncate rounded-xl border border-transparent bg-transparent py-1 pl-2 pr-7 text-sm font-medium text-ink-2 hover:border-line-strong focus:border-accent"
+                value={family.familyId}
+                onChange={(e) => {
+                  family.setFamilyId(e.target.value);
+                  if (pathname.startsWith("/families/") || pathname.startsWith("/members/")) router.push(`/families/${e.target.value}`);
+                }}
+              >
+                {me.families.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} className="pointer-events-none absolute right-2 text-muted" aria-hidden />
+            </label>
           ) : (
-            <span className="truncate text-sm text-gray-500">{family.familyName}</span>
+            <span className="min-w-0 truncate text-sm font-medium text-ink-2">{family.familyName}</span>
           ))}
-        <nav className="ml-auto hidden gap-1 sm:flex">
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className={`rounded-lg px-3 py-1.5 text-sm ${pathname === n.href ? "bg-blue-50 text-blue-700" : "text-gray-700 hover:bg-gray-100"}`}>
-              {n.label}
-            </Link>
-          ))}
+        <nav className="ml-auto flex items-center gap-1 max-sm:hidden" aria-label="Main">
+          {nav.map((n) => {
+            const on = isActive(pathname, n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={on ? "page" : undefined}
+                className={`flex min-h-10 items-center rounded-xl px-3.5 text-sm font-medium ${on ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-subtle hover:text-ink"}`}
+              >
+                {n.label}
+              </Link>
+            );
+          })}
         </nav>
-        <Link href="/profile" className="ml-auto sm:ml-2" title="Your profile">
-          <Avatar user={me.user} size={30} />
-        </Link>
-        <button onClick={signOut} className="text-sm text-gray-500 hover:text-gray-800" title={me.user.email}>
-          Sign out
-        </button>
+        <div className="ml-auto flex items-center gap-1 sm:ml-2">
+          <ThemeToggle />
+          <Tip label="Your profile" align="end">
+            <Link href="/profile" className="flex size-11 items-center justify-center rounded-full" aria-label="Your profile">
+              <Avatar user={me.user} size={32} />
+            </Link>
+          </Tip>
+          <span className="max-sm:hidden">
+            <Tip label={`Sign out ${me.user.email}`} align="end">
+              <button onClick={signOut} className="btn-icon" aria-label="Sign out">
+                <LogOut size={20} aria-hidden />
+              </button>
+            </Tip>
+          </span>
+        </div>
       </div>
     </header>
   );
@@ -194,12 +227,22 @@ function BottomNav() {
   const pathname = usePathname();
   const nav = useNav();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 grid border-t border-gray-200 bg-white sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)", gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
-      {nav.map((n) => (
-        <Link key={n.href} href={n.href} className={`py-3 text-center text-sm ${pathname === n.href ? "font-semibold text-blue-700" : "text-gray-600"}`}>
-          {n.label}
-        </Link>
-      ))}
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface sm:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)", gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
+    >
+      {nav.map(({ href, label, Icon }) => {
+        const on = isActive(pathname, href);
+        return (
+          <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${on ? "text-accent" : "text-muted"}`}>
+            <span className={`flex h-8 w-14 items-center justify-center rounded-full ${on ? "bg-accent-soft" : ""}`}>
+              <Icon size={20} strokeWidth={on ? 2.25 : 1.75} aria-hidden />
+            </span>
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

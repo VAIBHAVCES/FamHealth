@@ -3,6 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { api, errorText } from "@/lib/api";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./theme";
 
 const ERRORS: Record<string, string> = {
   signin_expired: "The sign-in took too long. Please try again.",
@@ -13,7 +15,7 @@ const ERRORS: Record<string, string> = {
 
 function ErrorLine() {
   const err = useSearchParams().get("error");
-  return err ? <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{ERRORS[err] ?? "Sign-in failed."}</p> : null;
+  return err ? <p className="notice-error mb-4" role="alert">{ERRORS[err] ?? "Sign-in failed."}</p> : null;
 }
 
 type Mode = "signin" | "signup" | "forgot";
@@ -57,20 +59,26 @@ export function SignIn() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="card w-full max-w-sm">
-        <div className="text-center">
-          <h1 className="mb-1 text-2xl font-semibold text-blue-700">FamHealth</h1>
-          <p className="mb-6 text-sm text-gray-600">Your family&apos;s health records in one private place.</p>
+    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <div className="absolute right-3 top-3">
+        <ThemeToggle />
+      </div>
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Logo size={48} />
+          <h1 className="mt-4 text-3xl">FamHealth</h1>
+          <p className="mt-2 text-muted">Your family&apos;s health records in one private place.</p>
         </div>
+      <div className="card">
+        <h2 className="mb-5 text-xl">{mode === "signin" ? "Sign in" : mode === "signup" ? "Create your account" : "Reset your password"}</h2>
         <Suspense>
           <ErrorLine />
         </Suspense>
 
         {sent ? (
           <div className="space-y-4 text-center">
-            <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">{sent}</p>
-            <p className="text-xs text-gray-500">No email? Check your spam folder, or wait a minute and try again.</p>
+            <p className="notice-info">{sent}</p>
+            <p className="text-sm text-muted">No email? Check your spam folder, or wait a minute and try again.</p>
             <button
               className="btn-secondary w-full"
               onClick={() => {
@@ -86,10 +94,10 @@ export function SignIn() {
             <a href="/api/auth/google" className="btn-secondary w-full py-3">
               <GoogleMark /> Continue with Google
             </a>
-            <div className="my-4 flex items-center gap-3 text-xs text-gray-400">
-              <span className="h-px flex-1 bg-gray-200" /> or use email <span className="h-px flex-1 bg-gray-200" />
+            <div className="my-5 flex items-center gap-3 text-sm text-muted">
+              <span className="h-px flex-1 bg-line" /> or use email <span className="h-px flex-1 bg-line" />
             </div>
-            <form onSubmit={submit} className="space-y-3">
+            <form onSubmit={submit} className="space-y-4">
               {mode === "signup" && (
                 <div>
                   <label className="label" htmlFor="su-name">
@@ -127,33 +135,34 @@ export function SignIn() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
-                  {mode === "signup" && <p className="mt-1 text-xs text-gray-500">At least 8 characters.</p>}
+                  {mode === "signup" && <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>}
                 </div>
               )}
-              {err && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{err}</p>}
+              {err && <p className="notice-error" role="alert">{err}</p>}
               <button className="btn-primary w-full py-3" disabled={busy}>
                 {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
               </button>
             </form>
-            <div className="mt-4 flex justify-between text-sm">
+            <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm">
               {mode === "signin" ? (
                 <>
-                  <button className="text-blue-700 hover:underline" onClick={() => switchTo("signup")}>
+                  <button className="link" onClick={() => switchTo("signup")}>
                     Create an account
                   </button>
-                  <button className="text-gray-500 hover:underline" onClick={() => switchTo("forgot")}>
+                  <button className="link text-muted" onClick={() => switchTo("forgot")}>
                     Forgot password?
                   </button>
                 </>
               ) : (
-                <button className="text-blue-700 hover:underline" onClick={() => switchTo("signin")}>
+                <button className="link" onClick={() => switchTo("signin")}>
                   I already have an account
                 </button>
               )}
             </div>
           </>
         )}
-        <p className="mt-6 text-center text-xs text-gray-500">Only people invited by the family owner can see any records.</p>
+      </div>
+        <p className="mt-6 text-center text-sm text-muted">Only people invited by the family owner can see any records.</p>
       </div>
     </div>
   );
