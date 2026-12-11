@@ -6,7 +6,7 @@ import { createHash, createHmac } from "node:crypto";
  */
 export interface Storage {
   presignPut(key: string, mime: string, sizeBytes: number): Promise<string>;
-  presignGet(key: string, opts: { filename: string; mime: string; inline: boolean }): Promise<string>;
+  presignGet(key: string, opts: { filename: string; mime: string; inline: boolean; ttlSeconds?: number }): Promise<string>;
   /** Size and SHA-256 of a stored object, or null if absent. Reads the whole object. */
   inspect(key: string): Promise<{ sizeBytes: number; sha256: string } | null>;
   exists(key: string): Promise<boolean>;
@@ -41,7 +41,7 @@ class S3Storage implements Storage {
     return getSignedUrl(await this.clientPromise, cmd, { expiresIn: URL_TTL_SECONDS });
   }
 
-  async presignGet(key: string, opts: { filename: string; mime: string; inline: boolean }) {
+  async presignGet(key: string, opts: { filename: string; mime: string; inline: boolean; ttlSeconds?: number }) {
     const [{ GetObjectCommand }, { getSignedUrl }] = await Promise.all([
       import("@aws-sdk/client-s3"),
       import("@aws-sdk/s3-request-presigner"),
@@ -53,7 +53,7 @@ class S3Storage implements Storage {
       ResponseContentType: opts.mime,
       ResponseContentDisposition: `${opts.inline ? "inline" : "attachment"}; filename="${safe}"`,
     });
-    return getSignedUrl(await this.clientPromise, cmd, { expiresIn: URL_TTL_SECONDS });
+    return getSignedUrl(await this.clientPromise, cmd, { expiresIn: opts.ttlSeconds ?? URL_TTL_SECONDS });
   }
 
   async exists(key: string) {
@@ -128,16 +128,16 @@ export class LocalDiskStorage implements Storage {
   verify(method: string, key: string, exp: number, sig: string) {
     return exp > Date.now() / 1000 && this.sign(method, key, exp) === sig;
   }
-  private url(method: string, key: string, extra = "") {
-    const exp = Math.floor(Date.now() / 1000) + URL_TTL_SECONDS;
+  private url(method: string, key: string, extra = "", ttl = URL_TTL_SECONDS) {
+    const exp = Math.floor(Date.now() / 1000) + ttl;
     return `/api/dev-storage/${key}?exp=${exp}&sig=${this.sign(method, key, exp)}${extra}`;
   }
   async presignPut(key: string) {
     return this.url("PUT", key);
   }
-  async presignGet(key: string, opts: { filename: string; mime: string; inline: boolean }) {
+  async presignGet(key: string, opts: { filename: string; mime: string; inline: boolean; ttlSeconds?: number }) {
     const q = new URLSearchParams({ filename: opts.filename, mime: opts.mime, inline: opts.inline ? "1" : "0" });
-    return this.url("GET", key, `&${q}`);
+    return this.url("GET", key, `&${q}`, opts.ttlSeconds);
   }
   async read(key: string) {
     const { readFile } = await import("node:fs/promises");

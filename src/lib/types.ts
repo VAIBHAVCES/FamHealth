@@ -1,7 +1,7 @@
 export type Role = "owner" | "member" | "viewer";
 
 export type Me = {
-  user: { id: string; email: string; name: string | null; avatarUrl: string | null };
+  user: { id: string; email: string; name: string | null; avatarUrl: string | null; hasUploadedAvatar: boolean; hasPassword: boolean };
   families: { id: string; name: string; role: Role }[];
   /** The signed-in user's own health profile, shown in every family they belong to. */
   selfMemberId: string | null;

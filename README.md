@@ -77,7 +77,22 @@ Free plan: 500 MB database, 1 GB files. The project pauses after a week without 
    - Authorised redirect URI: `https://<your-app>.vercel.app/api/auth/google/callback`
 3. Copy the client ID and secret into `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 
-### 3. Vercel (hosting)
+### 3. Resend (emails for email/password accounts)
+
+People can also sign up with an email and password. FamHealth emails them a confirmation link
+(and password reset links) through Resend.
+
+1. Create an account at resend.com. **API Keys** > create a key with **Sending access** and put it in
+   `RESEND_API_KEY`.
+2. **Domains** > add a domain you own and add the DNS records it shows. Then set
+   `EMAIL_FROM` to something like `FamHealth <no-reply@your-domain.com>`.
+   Without a verified domain, Resend only delivers to your own Resend account email
+   (sender `onboarding@resend.dev`), which is enough for testing.
+
+Free plan: 3,000 emails a month, 100 a day. Locally, leave `RESEND_API_KEY` unset and the
+links are printed in the `npm run dev` terminal instead.
+
+### 4. Vercel (hosting)
 
 1. At vercel.com, **Add New** > **Project** > import this GitHub repository.
 2. Add every variable from `.env.example` (not the local-only ones). Set `APP_URL` to the
@@ -92,7 +107,12 @@ Free plan: 500 MB database, 1 GB files. The project pauses after a week without 
 
 - A family's records are visible only to people in that family. A signed-in person's own
   records are also visible (read only) to every other family they belong to.
+- Email/password accounts must confirm their email before they can sign in or join a family
+  they were invited to.
 - Original files are stored once under their SHA-256 hash and never overwritten. The backend
   re-hashes each upload before accepting it. Downloads use links that expire in 5 minutes.
 - Every create, change, view and download is written to an audit log.
 - Sessions are random tokens in an HttpOnly cookie; only their hash is stored.
+- Passwords are hashed with scrypt. Email links are single use, and only their hash is stored.
+- Profile pictures are cropped to 256×256 in the browser and kept in the same private bucket
+  under `avatars/<userId>/`. They are shown through 1-hour signed links, to signed-in users only.

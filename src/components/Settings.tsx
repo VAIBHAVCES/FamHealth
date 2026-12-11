@@ -101,7 +101,7 @@ export function Settings() {
               });
             }}
           >
-            <input className="input" type="email" placeholder="Their Google email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="input" type="email" placeholder="Their email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="member">Can edit</option>
               <option value="viewer">View only</option>

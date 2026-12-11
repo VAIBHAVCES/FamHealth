@@ -45,15 +45,26 @@ export async function deleteSession(db: Db, token: string) {
 
 export type GoogleProfile = { sub: string; email: string; name?: string; picture?: string };
 
-/** Creates or updates the user for a verified Google identity, then accepts pending invites. */
+/**
+ * Creates or updates the user for a verified Google identity, then accepts pending invites.
+ * Google proves the email, so an existing email/password account with that address is linked.
+ * If that account had never verified its email, its password is cleared: someone else may
+ * have registered the address, and they must not keep a way in.
+ */
 export async function upsertGoogleUser(db: Db, p: GoogleProfile) {
   const email = p.email.trim().toLowerCase();
   const [user] = await db
     .insert(appUser)
-    .values({ googleSub: p.sub, email, name: p.name ?? null, avatarUrl: p.picture ?? null })
+    .values({ googleSub: p.sub, email, name: p.name ?? null, avatarUrl: p.picture ?? null, emailVerifiedAt: new Date() })
     .onConflictDoUpdate({
       target: appUser.email,
-      set: { googleSub: p.sub, name: p.name ?? null, avatarUrl: p.picture ?? null },
+      set: {
+        googleSub: p.sub,
+        name: sql`coalesce(${p.name ?? null}::text, ${appUser.name})`,
+        avatarUrl: p.picture ?? null,
+        passwordHash: sql`case when ${appUser.emailVerifiedAt} is null then null else ${appUser.passwordHash} end`,
+        emailVerifiedAt: sql`coalesce(${appUser.emailVerifiedAt}, now())`,
+      },
     })
     .returning();
   await acceptInvites(db, user.id, email);
