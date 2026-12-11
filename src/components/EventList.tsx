@@ -10,7 +10,7 @@ import { EventDetail } from "./EventDetail";
 type Med = { name: string; strength?: string; dose?: string; timing?: string; durationDays?: number; purpose?: string };
 
 /** Newest records of one type. Visits show the medicines prescribed that day. */
-export function EventList({ memberId, type, limit = 50, refreshKey }: { memberId: string; type: string; limit?: number; refreshKey?: number }) {
+export function EventList({ memberId, type, limit = 50, refreshKey, canEdit }: { memberId: string; type: string; limit?: number; refreshKey?: number; canEdit: boolean }) {
   const { data, mutate } = useSWR<HealthEvent[]>(`/api/members/${memberId}/events?type=${type}&latest=${limit}&r=${refreshKey ?? 0}`, fetcher);
   const [open, setOpen] = useState<HealthEvent | null>(null);
   if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
@@ -47,7 +47,7 @@ export function EventList({ memberId, type, limit = 50, refreshKey }: { memberId
           {type === "sugar_reading" && <p className="text-sm text-gray-600">{humanize(String(e.data.context ?? ""))}</p>}
         </button>
       ))}
-      {open && <EventDetail event={open} onClose={() => setOpen(null)} onChanged={() => mutate()} />}
+      {open && <EventDetail event={open} canEdit={canEdit} onClose={() => setOpen(null)} onChanged={() => mutate()} />}
     </div>
   );
 }

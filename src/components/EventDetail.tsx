@@ -4,15 +4,13 @@ import { useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
 import type { HealthEvent } from "@/lib/types";
-import { useFamily } from "./AppShell";
 import { DocLinks } from "./DocLinks";
 import { Modal } from "./Modal";
 import { RecordDialog } from "./RecordDialog";
 import { SchemaView } from "./SchemaForm";
 import { useEventTypes } from "./useEventTypes";
 
-export function EventDetail({ event, onClose, onChanged }: { event: HealthEvent; onClose: () => void; onChanged: () => void }) {
-  const { canEdit } = useFamily();
+export function EventDetail({ event, canEdit, onClose, onChanged }: { event: HealthEvent; canEdit: boolean; onClose: () => void; onChanged: () => void }) {
   const { byKey } = useEventTypes();
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
