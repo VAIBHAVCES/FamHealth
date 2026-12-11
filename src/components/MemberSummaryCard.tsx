@@ -61,7 +61,10 @@ export function MemberSummaryCard({ member, detailed = false, refreshKey = 0 }: 
   return (
     <Link href={`/members/${member.id}`} className="card block hover:border-blue-300">
       <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold">{member.name}</h2>
+        <h2 className="text-lg font-semibold">
+          {member.name}
+          {member.sharedFrom && <span className="ml-2 align-middle text-xs font-normal text-gray-500">from {member.sharedFrom}</span>}
+        </h2>
         <span className="text-xs text-gray-500">{s ? `${s.documentCount} files` : ""}</span>
       </div>
       {body}

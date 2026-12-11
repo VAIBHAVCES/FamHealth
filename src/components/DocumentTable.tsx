@@ -9,8 +9,10 @@ import { useFamily } from "./AppShell";
 import { KINDS, UploadDialog } from "./UploadDialog";
 
 /** File manager over every original upload, filterable by person, type, date and name. */
-export function DocumentTable({ memberId }: { memberId?: string }) {
-  const { familyId, members, canEdit } = useFamily();
+export function DocumentTable({ memberId, memberCanEdit }: { memberId?: string; memberCanEdit?: boolean }) {
+  const { familyId, members } = useFamily();
+  // Upload is offered when there is someone the user may add files for.
+  const canEdit = memberId ? !!memberCanEdit : members.some((m) => m.canEdit);
   const [who, setWho] = useState(memberId ?? "");
   const [kind, setKind] = useState("");
   const [from, setFrom] = useState("");

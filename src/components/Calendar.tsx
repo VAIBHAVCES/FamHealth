@@ -5,7 +5,6 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/api";
 import { fmtDate, fmtTime, localDay } from "@/lib/format";
 import type { HealthEvent } from "@/lib/types";
-import { useFamily } from "./AppShell";
 import { DocLinks } from "./DocLinks";
 import { EventDetail } from "./EventDetail";
 import { RecordDialog } from "./RecordDialog";
@@ -13,8 +12,7 @@ import { useEventTypes } from "./useEventTypes";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export function Calendar({ memberId }: { memberId: string }) {
-  const { canEdit } = useFamily();
+export function Calendar({ memberId, canEdit }: { memberId: string; canEdit: boolean }) {
   const { byKey } = useEventTypes();
   const [month, setMonth] = useState(() => {
     const d = new Date();
@@ -147,7 +145,7 @@ export function Calendar({ memberId }: { memberId: string }) {
         )}
       </div>
 
-      {open && <EventDetail event={open} onClose={() => setOpen(null)} onChanged={() => mutate()} />}
+      {open && <EventDetail event={open} canEdit={canEdit} onClose={() => setOpen(null)} onChanged={() => mutate()} />}
       {adding && <RecordDialog memberId={memberId} defaultDay={selected} onClose={() => setAdding(false)} onSaved={() => mutate()} />}
     </div>
   );

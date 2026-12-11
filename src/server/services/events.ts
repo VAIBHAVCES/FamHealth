@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Db } from "../db";
 import { document, event, link, observation, type EventTypeUi } from "../db/schema";
 import { badRequest, notFound } from "../lib/errors";
-import { requireMember, requireRole } from "./access";
+import { requireMember } from "./access";
 import { audit } from "./audit";
 import type { Ctx } from "./context";
 import { getEventType, renderTitle, validateEventData } from "./event-types";
@@ -91,15 +91,20 @@ async function loadEvent(ctx: Ctx, eventId: string) {
   return ev;
 }
 
-export async function updateEvent(ctx: Ctx, eventId: string, raw: unknown) {
-  const input = updateEventInput.parse(raw);
-  const ev = await loadEvent(ctx, eventId);
+/** Records follow their member: whoever can see (or edit) the member can see (or edit) them. */
+async function requireEventMember(ctx: Ctx, memberId: string, min?: "member") {
   try {
-    await requireRole(ctx, ev.familyId, "member");
+    return await requireMember(ctx, memberId, min);
   } catch (e) {
     if ((e as { status?: number }).status === 404) throw notFound("Record not found");
     throw e;
   }
+}
+
+export async function updateEvent(ctx: Ctx, eventId: string, raw: unknown) {
+  const input = updateEventInput.parse(raw);
+  const ev = await loadEvent(ctx, eventId);
+  await requireEventMember(ctx, ev.memberId, "member");
   const t = await getEventType(ctx.db, ev.familyId, ev.typeKey, ev.schemaVersion);
   const data = input.data !== undefined ? validateEventData(t, input.data) : ev.data;
   const updated = await ctx.db.transaction(async (tx) => {
@@ -124,12 +129,7 @@ export async function updateEvent(ctx: Ctx, eventId: string, raw: unknown) {
 
 export async function deleteEvent(ctx: Ctx, eventId: string) {
   const ev = await loadEvent(ctx, eventId);
-  try {
-    await requireRole(ctx, ev.familyId, "member");
-  } catch (e) {
-    if ((e as { status?: number }).status === 404) throw notFound("Record not found");
-    throw e;
-  }
+  await requireEventMember(ctx, ev.memberId, "member");
   await ctx.db.transaction(async (tx) => {
     await tx.update(event).set({ deletedAt: new Date() }).where(eq(event.id, eventId));
     await tx.delete(observation).where(eq(observation.eventId, eventId));
@@ -150,12 +150,7 @@ export type DocSummary = { id: string; title: string | null; originalFilename: s
 
 export async function getEvent(ctx: Ctx, eventId: string) {
   const ev = await loadEvent(ctx, eventId);
-  try {
-    await requireRole(ctx, ev.familyId);
-  } catch (e) {
-    if ((e as { status?: number }).status === 404) throw notFound("Record not found");
-    throw e;
-  }
+  await requireEventMember(ctx, ev.memberId);
   const [withDocs] = await attachDocuments(ctx.db, [ev]);
   return withDocs;
 }

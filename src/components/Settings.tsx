@@ -36,10 +36,10 @@ export function Settings() {
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Family members</h2>
-        <p className="text-sm text-gray-600">People whose health is tracked. They do not need to sign in.</p>
+        <p className="text-sm text-gray-600">People whose health is tracked. They do not need to sign in. Anyone here who signs in also brings their own records, which every family they belong to can see.</p>
         <ul className="divide-y">
           {members.map((m) => (
-            <MemberRow key={m.id} member={m} canEdit={canEdit} isOwner={isOwner} onChanged={reloadMembers} onError={setErr} />
+            <MemberRow key={m.id} member={m} canEdit={!!m.canEdit} isOwner={!!m.isOwner && !m.sharedFrom} onChanged={reloadMembers} onError={setErr} />
           ))}
         </ul>
         {canEdit && (
@@ -145,7 +145,10 @@ function MemberRow({ member, canEdit, isOwner, onChanged, onError }: { member: M
   return (
     <li className="py-2 text-sm">
       <div className="flex items-center gap-2">
-        <span className="flex-1 font-medium">{member.name}</span>
+        <span className="flex-1 font-medium">
+          {member.name}
+          {member.sharedFrom && <span className="ml-2 text-xs font-normal text-gray-500">from {member.sharedFrom}</span>}
+        </span>
         {canEdit && (
           <button className="text-blue-700" onClick={() => setOpen(!open)}>
             {open ? "Close" : "Edit"}

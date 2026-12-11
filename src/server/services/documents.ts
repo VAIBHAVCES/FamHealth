@@ -1,9 +1,9 @@
-import { and, desc, eq, gte, ilike, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import { document, event, link } from "../db/schema";
 import { badRequest, notFound } from "../lib/errors";
 import { getStorage } from "../lib/storage";
-import { requireMember, requireRole } from "./access";
+import { familyMembers, requireMember, requireRole } from "./access";
 import { audit } from "./audit";
 import type { Ctx } from "./context";
 
@@ -65,11 +65,12 @@ export async function createUpload(ctx: Ctx, raw: unknown) {
   return { document: doc, uploadUrl };
 }
 
-async function loadDocument(ctx: Ctx, id: string) {
+/** Files follow their member: whoever can see (or edit) the member can see (or edit) them. */
+async function loadDocument(ctx: Ctx, id: string, min?: "member") {
   const [doc] = await ctx.db.select().from(document).where(and(eq(document.id, id), isNull(document.deletedAt)));
   if (!doc) throw notFound("File not found");
   try {
-    await requireRole(ctx, doc.familyId);
+    await requireMember(ctx, doc.memberId, min);
   } catch (e) {
     if ((e as { status?: number }).status === 404) throw notFound("File not found");
     throw e;
@@ -79,8 +80,7 @@ async function loadDocument(ctx: Ctx, id: string) {
 
 /** Verifies the uploaded bytes match the declared size and SHA-256 before marking stored. */
 export async function completeUpload(ctx: Ctx, id: string) {
-  const doc = await loadDocument(ctx, id);
-  await requireRole(ctx, doc.familyId, "member");
+  const doc = await loadDocument(ctx, id, "member");
   if (doc.status === "stored") return doc;
   const storage = getStorage();
   const info = await storage.inspect(doc.storageKey);
@@ -103,15 +103,19 @@ export const listDocumentsQuery = z.object({
   q: z.string().trim().max(100).optional(),
 });
 
+/** Files of everyone shown in the family, including people whose profile lives in another family. */
 export async function listDocuments(ctx: Ctx, familyId: string, q: z.infer<typeof listDocumentsQuery>) {
   await requireRole(ctx, familyId);
+  const memberIds = (await familyMembers(ctx, familyId)).map(({ m }) => m.id);
+  if (q.memberId && !memberIds.includes(q.memberId)) return [];
+  if (!memberIds.length) return [];
   const term = q.q ? `%${q.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : null;
   return ctx.db
     .select()
     .from(document)
     .where(
       and(
-        eq(document.familyId, familyId),
+        inArray(document.memberId, q.memberId ? [q.memberId] : memberIds),
         isNull(document.deletedAt),
         eq(document.status, "stored"),
         q.memberId ? eq(document.memberId, q.memberId) : undefined,
@@ -144,8 +148,7 @@ export const updateDocumentInput = z.object({
 /** Only metadata can change. The original bytes never do. */
 export async function updateDocument(ctx: Ctx, id: string, raw: unknown) {
   const input = updateDocumentInput.parse(raw);
-  const doc = await loadDocument(ctx, id);
-  await requireRole(ctx, doc.familyId, "member");
+  const doc = await loadDocument(ctx, id, "member");
   const [u] = await ctx.db.update(document).set(input).where(eq(document.id, id)).returning();
   await audit(ctx, doc.familyId, "update", "document", id);
   return u;
@@ -153,8 +156,7 @@ export async function updateDocument(ctx: Ctx, id: string, raw: unknown) {
 
 /** Soft delete: hides the record. Bytes are kept (other revisions may share them). */
 export async function deleteDocument(ctx: Ctx, id: string) {
-  const doc = await loadDocument(ctx, id);
-  await requireRole(ctx, doc.familyId, "member");
+  const doc = await loadDocument(ctx, id, "member");
   await ctx.db.update(document).set({ deletedAt: new Date() }).where(eq(document.id, id));
   await audit(ctx, doc.familyId, "delete", "document", id);
 }

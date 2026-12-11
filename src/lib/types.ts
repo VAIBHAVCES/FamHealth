@@ -3,16 +3,28 @@ export type Role = "owner" | "member" | "viewer";
 export type Me = {
   user: { id: string; email: string; name: string | null; avatarUrl: string | null };
   families: { id: string; name: string; role: Role }[];
-  canCreateFamily: boolean;
+  /** The signed-in user's own health profile, shown in every family they belong to. */
+  selfMemberId: string | null;
+};
+
+export type Dashboard = {
+  families: { id: string; name: string; role: Role; members: { id: string; name: string; userId: string | null }[] }[];
+  self: Member | null;
 };
 
 export type Member = {
   id: string;
   familyId: string;
+  userId: string | null;
   name: string;
   dob: string | null;
   sex: string | null;
   attrs: Record<string, unknown>;
+  /** Whether the signed-in user may add or change this person's records. */
+  canEdit?: boolean;
+  isOwner?: boolean;
+  /** Set when this person's profile lives in another family and is shared into this one. */
+  sharedFrom?: string | null;
 };
 
 export type JsonSchema = {

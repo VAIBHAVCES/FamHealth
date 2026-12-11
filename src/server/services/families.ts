@@ -1,10 +1,9 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { appUser, family, invite, member, membership } from "../db/schema";
-import { badRequest, forbidden } from "../lib/errors";
-import { requireMember, requireRole } from "./access";
+import { badRequest } from "../lib/errors";
+import { familyMembers, memberAccess, myRoles, requireMember, requireRole, selfMember } from "./access";
 import { audit } from "./audit";
-import { canCreateFamily } from "./auth";
 import type { Ctx } from "./context";
 
 export async function listMyFamilies(ctx: Ctx) {
@@ -16,6 +15,18 @@ export async function listMyFamilies(ctx: Ctx) {
     .orderBy(asc(family.createdAt));
 }
 
+/** Dashboard: every family the user is in, with the people shown in each. */
+export async function dashboard(ctx: Ctx) {
+  const families = await listMyFamilies(ctx);
+  const withMembers = await Promise.all(
+    families.map(async (f) => ({
+      ...f,
+      members: (await familyMembers(ctx, f.id)).map(({ m }) => ({ id: m.id, name: m.name, userId: m.userId })),
+    })),
+  );
+  return { families: withMembers, self: await selfMember(ctx) };
+}
+
 export const createFamilyInput = z.object({
   name: z.string().trim().min(1).max(100),
   /** Also add the signed-in user as a tracked member. */
@@ -23,24 +34,42 @@ export const createFamilyInput = z.object({
 });
 
 export async function createFamily(ctx: Ctx, input: z.infer<typeof createFamilyInput>) {
-  if (!canCreateFamily(ctx.email)) throw forbidden("Ask your family owner to invite your Google email");
+  // Anyone signed in can start a family. Their own health profile is created once, in the
+  // first family that asks for it, and then shows up in every family they belong to.
+  const self = input.addSelfAs ? await selfMember(ctx) : null;
   return ctx.db.transaction(async (tx) => {
     const [f] = await tx.insert(family).values({ name: input.name, createdBy: ctx.userId }).returning();
     await tx.insert(membership).values({ familyId: f.id, userId: ctx.userId, role: "owner" });
-    if (input.addSelfAs) {
+    if (input.addSelfAs && !self) {
       await tx.insert(member).values({ familyId: f.id, userId: ctx.userId, name: input.addSelfAs });
     }
     return f;
   });
 }
 
+/**
+ * People shown in a family, each with what the caller may do. Profiles of signed-in people
+ * that live in another family carry `sharedFrom` and are read only unless they are yours.
+ */
 export async function listMembers(ctx: Ctx, familyId: string) {
   await requireRole(ctx, familyId);
-  return ctx.db
-    .select()
-    .from(member)
-    .where(and(eq(member.familyId, familyId), isNull(member.deletedAt)))
-    .orderBy(asc(member.createdAt));
+  const roles = await myRoles(ctx);
+  const rows = await familyMembers(ctx, familyId);
+  return Promise.all(
+    rows.map(async ({ m, homeFamilyName }) => {
+      const a = await memberAccess(ctx, m, roles);
+      return { ...m, canEdit: a.canEdit, isOwner: a.isOwner, sharedFrom: m.familyId === familyId ? null : homeFamilyName };
+    }),
+  );
+}
+
+/** Creates the signed-in user's own health profile in one of their families. */
+export async function createSelfMember(ctx: Ctx, input: { familyId: string; name: string }) {
+  await requireRole(ctx, input.familyId);
+  if (await selfMember(ctx)) throw badRequest("You already have a health profile");
+  const [m] = await ctx.db.insert(member).values({ familyId: input.familyId, userId: ctx.userId, name: input.name }).returning();
+  await audit(ctx, input.familyId, "create", "member", m.id, { self: true });
+  return m;
 }
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
@@ -63,7 +92,9 @@ export async function addMember(ctx: Ctx, familyId: string, input: z.infer<typeo
 }
 
 export async function getMember(ctx: Ctx, memberId: string) {
-  return requireMember(ctx, memberId);
+  const m = await requireMember(ctx, memberId);
+  const a = await memberAccess(ctx, m);
+  return { ...m, canEdit: a.canEdit, isOwner: a.isOwner };
 }
 
 export async function updateMember(ctx: Ctx, memberId: string, input: Partial<z.infer<typeof memberInput>>) {
