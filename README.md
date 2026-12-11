@@ -38,7 +38,6 @@ DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres
 DB_POOL_MAX=1
 STORAGE_DRIVER=local
 DEV_LOGIN=1
-OWNER_EMAILS=you@example.com
 APP_URL=http://localhost:3000
 ```
 
@@ -97,16 +96,19 @@ links are printed in the `npm run dev` terminal instead.
 
 1. At vercel.com, **Add New** > **Project** > import this GitHub repository.
 2. Add every variable from `.env.example` (not the local-only ones). Set `APP_URL` to the
-   Vercel URL and `OWNER_EMAILS` to your Google email.
+   Vercel URL.
 3. Deploy. The build runs `npm run db:migrate` first, which creates tables and the built-in
    record types.
-4. Sign in with Google, create the family, add members, then invite your family's Google
-   emails from **Settings**.
+4. Sign in with Google. Every signed-in user lands on a dashboard listing the families they
+   belong to and can create their own. Add members, then invite your family's Google emails
+   from **Settings**.
 
 ## Privacy and safety
 
-- Only invited accounts see anything. Email/password accounts must confirm their email before
-  they can sign in or join a family they were invited to; every query is scoped to the caller's family.
+- A family's records are visible only to people in that family. A signed-in person's own
+  records are also visible (read only) to every other family they belong to.
+- Email/password accounts must confirm their email before they can sign in or join a family
+  they were invited to.
 - Original files are stored once under their SHA-256 hash and never overwritten. The backend
   re-hashes each upload before accepting it. Downloads use links that expire in 5 minutes.
 - Every create, change, view and download is written to an audit log.

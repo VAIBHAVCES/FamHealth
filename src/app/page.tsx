@@ -1,10 +1,10 @@
 import { AppShell } from "@/components/AppShell";
-import { FamilyHome } from "@/components/FamilyHome";
+import { Dashboard } from "@/components/Dashboard";
 
 export default function Home() {
   return (
-    <AppShell>
-      <FamilyHome />
+    <AppShell needsFamily={false}>
+      <Dashboard />
     </AppShell>
   );
 }

@@ -4,9 +4,25 @@
 
 Browser (React) → `/api/*` route handlers → `src/server/services/*` → Postgres and object storage.
 Every route goes through `route()` (JSON errors, cross-site origin check) and `requireCtx()`
-(session cookie → user). Every service checks the user's role in the family that owns the
-record (`requireRole` / `requireMember`). Roles: owner (manages people), member (adds and
+(session cookie → user). Every service checks access with `requireRole` (family-level) or `requireMember` (records,
+files and summaries follow their member). Roles: owner (manages people), member (adds and
 edits records), viewer (read only).
+
+## Who sees whose records
+
+Any signed-in user can create a family and lands on a dashboard (`/`) listing the families
+they belong to; each family has a summary page (`/families/:id`).
+
+Health data belongs to the person, not to one family. A `member` row lives in one home
+family (`member.familyId`). If the member is a signed-in person (`member.userId`), they are
+also shown in every family that person belongs to (`familyMembers` in `access.ts`):
+
+- Home family: everyone sees the member; owners and members edit, as before.
+- Any other family the person is in: read only, marked "from <home family>".
+- The person themselves can always view and edit their own records.
+
+Each user has at most one personal profile (`selfMember`), made when they create their first
+family or from the dashboard. Leaving a family stops sharing with it.
 
 ## Data model
 

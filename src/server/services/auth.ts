@@ -84,12 +84,3 @@ export async function acceptInvites(db: Db, userId: string, email: string) {
     await db.update(invite).set({ acceptedAt: new Date() }).where(eq(invite.id, inv.id));
   }
 }
-
-/** Only these Google accounts may create a new family. Everyone else needs an invite. */
-export function canCreateFamily(email: string) {
-  const list = (process.env.OWNER_EMAILS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.toLowerCase());
-}

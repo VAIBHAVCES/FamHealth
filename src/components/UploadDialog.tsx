@@ -11,7 +11,8 @@ export const KINDS = ["prescription", "lab_report", "bill", "discharge_summary",
 
 /** Upload files on their own (no record), e.g. an old report to keep for reference. */
 export function UploadDialog({ memberId, onClose, onSaved }: { memberId?: string; onClose: () => void; onSaved: () => void }) {
-  const { members } = useFamily();
+  const { members: all } = useFamily();
+  const members = all.filter((m) => m.canEdit || m.id === memberId);
   const [who, setWho] = useState(memberId ?? members[0]?.id ?? "");
   const [kind, setKind] = useState("other");
   const [day, setDay] = useState(localDay(new Date()));

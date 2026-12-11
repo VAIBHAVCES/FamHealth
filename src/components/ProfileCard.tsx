@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import { api, errorText } from "@/lib/api";
 import type { Me } from "@/lib/types";
+import { useMe } from "./AppShell";
 import { Avatar } from "./Avatar";
 
 const SIZE = 256;
@@ -93,5 +94,16 @@ export function ProfileCard({ me }: { me: Me }) {
       </div>
       {err && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
     </section>
+  );
+}
+
+/** The /profile page: works whether or not the user is in a family yet. */
+export function ProfilePage() {
+  const { me } = useMe();
+  return (
+    <div className="space-y-6">
+      <h1 className="text-xl font-semibold">Profile</h1>
+      <ProfileCard me={me} />
+    </div>
   );
 }
