@@ -72,7 +72,7 @@ export function RecordDialog({
       {!typeKey ? (
         <div className="grid grid-cols-2 gap-2">
           {types.map((x) => (
-            <button key={x.key} className="btn-secondary justify-start py-3" onClick={() => setTypeKey(x.key)}>
+            <button key={x.key} className="btn-secondary min-h-14 justify-start" onClick={() => setTypeKey(x.key)}>
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: x.ui.color }} />
               {x.label}
             </button>
@@ -83,40 +83,40 @@ export function RecordDialog({
       ) : (
         <form onSubmit={save} className="space-y-4">
           <div>
-            <label className="label">Date and time</label>
-            <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
-            <div className="mt-1 flex gap-3 text-xs">
-              <button type="button" className="text-blue-700" onClick={() => setWhen(localDateTimeValue(new Date()))}>
-                Now
+            <label className="label" htmlFor="rd-when">Date and time</label>
+            <input id="rd-when" className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-sm">
+              <button type="button" className="link" onClick={() => setWhen(localDateTimeValue(new Date()))}>
+                Set to now
               </button>
-              <span className="text-gray-500">Change this to record an older report.</span>
+              <span className="text-muted">Change this to record an older report.</span>
             </div>
           </div>
           <SchemaForm schema={t.schema} fields={t.ui.fields} value={data} onChange={setData} />
           <div>
-            <label className="label">Notes</label>
-            <textarea className="input min-h-16" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <label className="label" htmlFor="rd-notes">Notes</label>
+            <textarea id="rd-notes" className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <div>
-            <label className="label">Attach scans or PDFs</label>
+            <label className="label" htmlFor="rd-files">Attach scans or PDFs</label>
             {keepDocs.map((d) => (
-              <div key={d.id} className="mb-1 flex items-center justify-between rounded bg-gray-50 px-2 py-1 text-sm">
+              <div key={d.id} className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-3 py-1.5 text-sm">
                 <span className="truncate">{d.title ?? d.originalFilename}</span>
-                <button type="button" className="text-xs text-red-700" onClick={() => setKeepDocs(keepDocs.filter((x) => x.id !== d.id))}>
+                <button type="button" className="link-danger" onClick={() => setKeepDocs(keepDocs.filter((x) => x.id !== d.id))}>
                   Detach
                 </button>
               </div>
             ))}
-            <input type="file" multiple accept={ACCEPT} className="block w-full text-sm" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
-            <p className="mt-1 text-xs text-gray-500">Originals are stored exactly as uploaded.</p>
+            <input id="rd-files" type="file" multiple accept={ACCEPT} className="block w-full text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border file:border-line-strong file:bg-surface file:px-4 file:text-sm file:font-medium file:text-ink hover:file:bg-subtle" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
+            <p className="mt-1.5 text-xs text-muted">Originals are stored exactly as uploaded.</p>
           </div>
-          {err && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
-          <div className="flex justify-end gap-2">
+          {err && <p className="notice-error">{err}</p>}
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancel
             </button>
             <button className="btn-primary" disabled={!!status}>
-              {status ?? "Save"}
+              {status ?? (existing ? "Save changes" : "Save record")}
             </button>
           </div>
         </form>

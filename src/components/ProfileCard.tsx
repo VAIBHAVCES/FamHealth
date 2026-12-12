@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import { api, errorText } from "@/lib/api";
 import type { Me } from "@/lib/types";
-import { useMe } from "./AppShell";
+import { LogOut } from "lucide-react";
+import { signOut, useMe } from "./AppShell";
+import { ThemeChooser } from "./theme";
 import { Avatar } from "./Avatar";
 
 const SIZE = 256;
@@ -66,13 +68,15 @@ export function ProfileCard({ me }: { me: Me }) {
   };
 
   return (
-    <section className="card space-y-3">
-      <h2 className="font-semibold">Your profile</h2>
+    <section className="card space-y-4" aria-labelledby="p-photo">
+      <h2 id="p-photo" className="text-xl">
+        Your picture
+      </h2>
       <div className="flex items-center gap-4">
-        <Avatar user={me.user} size={72} />
+        <Avatar user={me.user} size={80} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{me.user.name ?? me.user.email}</p>
-          <p className="truncate text-sm text-gray-500">{me.user.email}</p>
+          <p className="truncate text-lg font-medium">{me.user.name ?? me.user.email}</p>
+          <p className="truncate text-sm text-muted">{me.user.email}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>
               {busy ? "Saving…" : me.user.hasUploadedAvatar ? "Change picture" : "Upload picture"}
@@ -92,7 +96,7 @@ export function ProfileCard({ me }: { me: Me }) {
           />
         </div>
       </div>
-      {err && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
+      {err && <p className="notice-error">{err}</p>}
     </section>
   );
 }
@@ -101,9 +105,28 @@ export function ProfileCard({ me }: { me: Me }) {
 export function ProfilePage() {
   const { me } = useMe();
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Profile</h1>
+    <div className="mx-auto max-w-3xl space-y-8">
+      <h1 className="text-3xl">Profile</h1>
       <ProfileCard me={me} />
+      <section className="card space-y-4" aria-labelledby="p-appearance">
+        <div>
+          <h2 id="p-appearance" className="text-xl">
+            Appearance
+          </h2>
+          <p className="mt-1 text-sm text-muted">Match device follows your phone or computer&apos;s light or dark setting.</p>
+        </div>
+        <ThemeChooser />
+      </section>
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl">Sign out</h2>
+          <p className="mt-1 truncate text-sm text-muted">Signed in as {me.user.email}</p>
+        </div>
+        <button className="btn-secondary" onClick={signOut}>
+          <LogOut size={16} aria-hidden />
+          Sign out
+        </button>
+      </section>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { FamilyRoute } from "./FamilyRoute";
 
 export default function FamilyPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-gray-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-6 text-muted">Loading…</p>}>
       <FamilyRoute />
     </Suspense>
   );

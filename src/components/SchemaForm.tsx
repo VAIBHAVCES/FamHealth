@@ -36,10 +36,10 @@ function Field({ name, schema, required, value, onChange }: { name: string; sche
     return <ArrayField label={label} schema={schema.items} value={(value as Data[]) ?? []} onChange={onChange} />;
   }
   return (
-    <div>
-      <label className="label">{label}</label>
+    <label className="block">
+      <span className="label">{label}</span>
       <Input schema={schema} required={required} value={value} onChange={onChange} />
-    </div>
+    </label>
   );
 }
 
@@ -89,25 +89,23 @@ function ArrayField({ label, schema, value, onChange }: { label: string; schema:
     <div>
       <div className="mb-1 flex items-center justify-between">
         <span className="label mb-0">{label}</span>
-        <button type="button" className="text-sm font-medium text-blue-700" onClick={() => onChange([...value, {}])}>
-          + Add
+        <button type="button" className="link text-sm" onClick={() => onChange([...value, {}])}>
+          + Add medicine
         </button>
       </div>
-      {value.length === 0 && <p className="text-sm text-gray-500">None added.</p>}
+      {value.length === 0 && <p className="text-sm text-muted">None added.</p>}
       <div className="space-y-2">
         {value.map((row, i) => (
-          <div key={i} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <div key={i} className="rounded-xl border border-line bg-subtle p-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {keys.map((k) => (
-                <div key={k} className={k === keys[0] ? "col-span-2 sm:col-span-3" : ""}>
-                  <label className="mb-0.5 block text-xs text-gray-600">
-                    {(props[k].title ?? humanize(k)) + (required.has(k) ? " *" : "")}
-                  </label>
+                <label key={k} className={`block ${k === keys[0] ? "col-span-2 sm:col-span-3" : ""}`}>
+                  <span className="mb-1 block text-sm text-muted">{(props[k].title ?? humanize(k)) + (required.has(k) ? " *" : "")}</span>
                   <Input schema={props[k]} required={required.has(k)} value={row[k]} onChange={(v) => update(i, k, v)} />
-                </div>
+                </label>
               ))}
             </div>
-            <button type="button" className="mt-2 text-xs text-red-700" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+            <button type="button" className="link-danger mt-2 text-sm" onClick={() => onChange(value.filter((_, j) => j !== i))}>
               Remove
             </button>
           </div>
@@ -131,11 +129,11 @@ export function SchemaView({ schema, fields, data }: { schema: JsonSchema; field
           const cols = Object.keys(s.items.properties).filter((c) => v.some((r) => (r as Data)[c] !== undefined));
           return (
             <div key={k}>
-              <dt className="font-medium text-gray-700">{s.title ?? humanize(k)}</dt>
+              <dt className="font-medium text-ink-2">{s.title ?? humanize(k)}</dt>
               <dd className="mt-1 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b text-xs text-gray-500">
+                    <tr className="border-b text-muted">
                       {cols.map((c) => (
                         <th key={c} className="py-1 pr-3 font-medium">
                           {s.items!.properties![c].title ?? humanize(c)}
@@ -161,7 +159,7 @@ export function SchemaView({ schema, fields, data }: { schema: JsonSchema; field
         }
         return (
           <div key={k} className="flex gap-2">
-            <dt className="w-40 shrink-0 text-gray-500">{s?.title ?? humanize(k)}</dt>
+            <dt className="w-36 shrink-0 text-muted sm:w-44">{s?.title ?? humanize(k)}</dt>
             <dd className="whitespace-pre-wrap">{show(s, v)}</dd>
           </div>
         );

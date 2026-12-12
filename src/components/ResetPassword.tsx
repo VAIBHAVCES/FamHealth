@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, errorText } from "@/lib/api";
+import { Logo } from "./Logo";
 
 export function ResetPassword() {
   const token = useSearchParams().get("token") ?? "";
@@ -26,16 +27,19 @@ export function ResetPassword() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <form onSubmit={submit} className="card w-full max-w-sm space-y-3">
-        <h1 className="text-xl font-semibold">Choose a new password</h1>
-        <p className="text-sm text-gray-600">You will be signed out on your other devices.</p>
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <form onSubmit={submit} className="card w-full max-w-sm space-y-4">
+        <div className="mb-2 flex justify-center">
+          <Logo size={44} />
+        </div>
+        <h1 className="text-2xl">Choose a new password</h1>
+        <p className="text-sm text-muted">You will be signed out on your other devices.</p>
         <div>
           <label className="label" htmlFor="rp-new">
             New password
           </label>
           <input id="rp-new" className="input" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
-          <p className="mt-1 text-xs text-gray-500">At least 8 characters.</p>
+          <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>
         </div>
         <div>
           <label className="label" htmlFor="rp-confirm">
@@ -43,11 +47,11 @@ export function ResetPassword() {
           </label>
           <input id="rp-confirm" className="input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         </div>
-        {err && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{err}</p>}
-        <button className="btn-primary w-full py-3" disabled={busy || !token}>
+        {err && <p className="notice-error" role="alert">{err}</p>}
+        <button className="btn-primary w-full py-3" disabled={busy}>
           {busy ? "Saving…" : "Save password and sign in"}
         </button>
-        {!token && <p className="text-sm text-red-700">This link is missing its code. Open the link from your email again.</p>}
+        {!token && <p className="notice-error">This link is missing its code. Open the link from your email again.</p>}
       </form>
     </div>
   );

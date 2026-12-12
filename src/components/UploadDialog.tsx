@@ -43,8 +43,8 @@ export function UploadDialog({ memberId, onClose, onSaved }: { memberId?: string
       <form onSubmit={save} className="space-y-4">
         {!memberId && (
           <div>
-            <label className="label">For</label>
-            <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+            <label className="label" htmlFor="up-who">For</label>
+            <select id="up-who" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -53,10 +53,10 @@ export function UploadDialog({ memberId, onClose, onSaved }: { memberId?: string
             </select>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Type</label>
-            <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <label className="label" htmlFor="up-kind">Type</label>
+            <select id="up-kind" className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
               {KINDS.map((k) => (
                 <option key={k} value={k}>
                   {humanize(k)}
@@ -65,22 +65,25 @@ export function UploadDialog({ memberId, onClose, onSaved }: { memberId?: string
             </select>
           </div>
           <div>
-            <label className="label">Date on the document</label>
-            <input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
+            <label className="label" htmlFor="up-day">Date on the document</label>
+            <input id="up-day" className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
           </div>
         </div>
         <div>
-          <label className="label">Title (optional)</label>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. KFT report, Apollo" />
+          <label className="label" htmlFor="up-title">Title (optional)</label>
+          <input id="up-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. KFT report, Apollo" />
         </div>
-        <input type="file" multiple accept={ACCEPT} required className="block w-full text-sm" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
-        {err && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{err}</p>}
-        <div className="flex justify-end gap-2">
+        <div>
+          <label className="label" htmlFor="up-files">Files</label>
+          <input id="up-files" type="file" multiple accept={ACCEPT} required className="block w-full text-sm text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border file:border-line-strong file:bg-surface file:px-4 file:text-sm file:font-medium file:text-ink hover:file:bg-subtle" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
+        </div>
+        {err && <p className="notice-error">{err}</p>}
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
           <button type="button" className="btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary" disabled={!!status || !files.length || !who}>
-            {status ?? "Upload"}
+          <button className="btn-primary" disabled={!!status}>
+            {status ?? "Upload files"}
           </button>
         </div>
       </form>
